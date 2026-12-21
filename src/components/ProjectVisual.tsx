@@ -442,7 +442,7 @@ function OrbisVisual({ compact }: { compact: boolean }) {
       <div className="grid h-full grid-cols-5 gap-3">
         <div className="relative col-span-3 flex flex-col overflow-hidden rounded border border-white/10 bg-[#070313]">
           <div className="flex items-center gap-0.5 border-b border-white/10 px-2 py-1">
-            {["official", "official", "official", "gap", "reconciled", "official", "provisional"].map((s, i) => (
+            {["official", "official", "official", "official", "gap", "reconciled", "official", "provisional"].map((s, i) => (
               <span
                 key={i}
                 className="h-1 flex-1 rounded-full"
