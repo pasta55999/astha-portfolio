@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Mic, Search, Play, Sparkles, CheckCircle2, AlertTriangle, ArrowRight } from "lucide-react";
+import { Mic, Search, Play, Sparkles, CheckCircle2, AlertTriangle, ArrowRight, Camera, MapPin } from "lucide-react";
 import { type Accent, type Visual, accentVar } from "@/data/projects";
 
 type Props = { visual: Visual; accent: Accent; className?: string; compact?: boolean };
@@ -424,8 +424,180 @@ function RagVisual({ compact }: { compact: boolean }) {
   );
 }
 
+/* ---------- Orbis: candlestick chart + provenance strip + lifecycle ---------- */
+function OrbisVisual({ compact }: { compact: boolean }) {
+  const loop = useLoop(6);
+  const candles = [
+    { x: 18, o: 78, c: 62, h: 52, l: 88, up: true, kind: "official" },
+    { x: 40, o: 62, c: 68, h: 56, l: 76, up: false, kind: "official" },
+    { x: 62, o: 68, c: 50, h: 42, l: 74, up: true, kind: "official" },
+    { x: 84, o: 50, c: 58, h: 44, l: 68, up: false, kind: "official" },
+    { x: 132, o: 54, c: 40, h: 32, l: 62, up: true, kind: "reconciled" },
+    { x: 154, o: 40, c: 46, h: 36, l: 55, up: false, kind: "official" },
+    { x: 176, o: 46, c: 30, h: 22, l: 52, up: true, kind: "provisional" },
+  ] as const;
+
+  return (
+    <Chrome title="orbis / BTC-USD · 5m · provenance">
+      <div className="grid h-full grid-cols-5 gap-3">
+        <div className="relative col-span-3 flex flex-col overflow-hidden rounded border border-white/10 bg-[#070313]">
+          <div className="flex items-center gap-0.5 border-b border-white/10 px-2 py-1">
+            {["official", "official", "official", "official", "gap", "reconciled", "official", "provisional"].map((s, i) => (
+              <span
+                key={i}
+                className="h-1 flex-1 rounded-full"
+                style={{
+                  background:
+                    s === "gap"
+                      ? "#fbbf24"
+                      : s === "provisional"
+                        ? "rgba(244,242,255,0.45)"
+                        : s === "reconciled"
+                          ? "#a78bfa"
+                          : "var(--accent)",
+                }}
+              />
+            ))}
+          </div>
+          <svg viewBox="0 0 200 112" className="w-full flex-1">
+            {/* amber missing-interval gap band */}
+            <rect x="98" y="6" width="20" height="100" fill="rgba(251,191,36,0.12)" stroke="rgba(251,191,36,0.45)" strokeDasharray="2 2" strokeWidth="0.8" />
+            <text x="108" y="16" textAnchor="middle" fontSize="6" fill="#fbbf24" fontFamily="var(--font-geist-mono)">
+              GAP
+            </text>
+            {candles.map((b) => {
+              const top = Math.min(b.o, b.c);
+              const height = Math.max(4, Math.abs(b.o - b.c));
+              const fill = b.kind === "provisional" ? "transparent" : b.up ? "var(--accent)" : "rgba(244,242,255,0.35)";
+              const stroke = b.kind === "reconciled" ? "#a78bfa" : b.up ? "var(--accent)" : "rgba(244,242,255,0.5)";
+              return (
+                <g key={b.x}>
+                  <line x1={b.x} y1={b.h} x2={b.x} y2={b.l} stroke={stroke} strokeWidth="1.2" />
+                  <motion.rect
+                    x={b.x - 5}
+                    y={top}
+                    width="10"
+                    height={height}
+                    rx="1"
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={b.kind === "provisional" ? "1.2" : "0.8"}
+                    strokeDasharray={b.kind === "provisional" ? "2 1.5" : undefined}
+                    animate={loop && b.kind === "provisional" ? { height: [height, height + 7, height - 3, height] } : undefined}
+                    transition={loop}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+          <div className="flex items-center justify-between border-t border-white/10 px-2 py-1 font-mono text-[0.46em] text-white/45">
+            <span>1m · 5m · 15m</span>
+            <span style={{ color: "var(--accent)" }}>0.6 ms / frame</span>
+          </div>
+        </div>
+        <div className="col-span-2 flex flex-col justify-between gap-2">
+          <div className="rounded border border-white/10 bg-[#070313]/80 p-2">
+            <div className="font-mono text-[0.48em] uppercase tracking-widest text-white/45">Data Integrity Inspector</div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1 font-mono text-[0.5em]">
+              <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/70">Provisional</span>
+              <ArrowRight className="h-2.5 w-2.5 text-white/40" />
+              <span className="rounded px-1.5 py-0.5 text-[#05010f]" style={{ background: "var(--accent)" }}>
+                Reconciled
+              </span>
+            </div>
+            {!compact && (
+              <p className="mt-1.5 font-mono text-[0.48em] leading-snug text-white/50">
+                REST overlap corrected high; omitted slot kept as amber gap.
+              </p>
+            )}
+          </div>
+          <div className="rounded border border-white/10 bg-[#070313]/80 p-2 font-mono text-[0.5em] text-white/50">
+            <div className="flex justify-between">
+              <span>Viewport</span>
+              <span className="text-white">Held (+4)</span>
+            </div>
+            <div className="mt-0.5 flex justify-between">
+              <span>Receipt</span>
+              <span style={{ color: "var(--accent)" }}>JSON v1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Chrome>
+  );
+}
+
+/* ---------- Motif: photo mood → Oriane visualSimilarity → Blend ---------- */
+function MotifVisual({ compact }: { compact: boolean }) {
+  const loop = useLoop(7);
+  const matches = [
+    { v: "Kite Beach Shack", h: "@dubai.frames", s: "94% match", p: "AED 45" },
+    { v: "Alserkal Courtyard", h: "@lens.uae", s: "89% match", p: "stated" },
+  ];
+  return (
+    <Chrome title="motif.pwa / capture → visualSimilarity">
+      <div className="grid h-full grid-cols-5 gap-3">
+        <div className="col-span-2 flex flex-col justify-between rounded border border-white/10 bg-[#070313] p-2">
+          <div>
+            <div className="flex items-center gap-1 font-mono text-[0.48em] uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+              <Camera className="h-2.5 w-2.5" /> Mood capture
+            </div>
+            <div
+              className="mt-1.5 h-12 rounded border border-white/10"
+              style={{ background: "linear-gradient(135deg, rgba(251,191,36,0.45), rgba(180,83,9,0.25) 55%, rgba(11,6,32,0.9))" }}
+            />
+            <div className="mt-1.5 flex gap-1">
+              {["#f59e0b", "#b45309", "#1e1b4b"].map((c) => (
+                <span key={c} className="h-2 w-4 rounded-sm border border-white/15" style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1 font-mono text-[0.46em] text-white/60">
+            <span className="rounded bg-white/10 px-1 py-0.5">warm dusk</span>
+            <span className="rounded bg-white/10 px-1 py-0.5">seaside</span>
+          </div>
+        </div>
+        <div className="col-span-3 flex flex-col justify-between gap-1.5">
+          <div className="space-y-1.5">
+            {matches.map((m, i) => (
+              <motion.div
+                key={m.v}
+                className="rounded border border-white/10 bg-[#070313] p-2"
+                animate={loop && i === 0 ? { borderColor: ["rgba(255,255,255,0.1)", "rgba(252,211,77,0.55)", "rgba(255,255,255,0.1)"] } : undefined}
+                transition={loop}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="flex items-center gap-1 truncate text-[0.58em] font-medium text-white">
+                    <MapPin className="h-2.5 w-2.5 shrink-0" style={{ color: "var(--accent)" }} />
+                    {m.v}
+                  </span>
+                  <span className="shrink-0 font-mono text-[0.48em]" style={{ color: "var(--accent)" }}>
+                    {m.s}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex justify-between font-mono text-[0.46em] text-white/45">
+                  <span>{m.h} · grounded</span>
+                  <span>{m.p}</span>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+          {!compact && (
+            <div className="flex items-center justify-between rounded border border-dashed border-white/15 px-2 py-1 font-mono text-[0.48em] text-white/55">
+              <span>Blend · 3-day itinerary</span>
+              <span style={{ color: "var(--accent)" }}>6h Oriane cache</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </Chrome>
+  );
+}
+
 const visuals: Record<Visual, (p: { compact: boolean }) => React.JSX.Element> = {
   guidr: GuidrVisual,
+  orbis: OrbisVisual,
+  motif: MotifVisual,
   trace: TraceVisual,
   reelcall: ReelcallVisual,
   wish: WishVisual,
