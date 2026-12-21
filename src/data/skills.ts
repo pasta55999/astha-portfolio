@@ -18,6 +18,7 @@ export const skillGroups: SkillGroup[] = [
       { name: "Prompt & schema design", evidence: "wish", note: "Strict JSON plans validated twice" },
       { name: "Voice interfaces (STT/TTS)", evidence: "guidr", note: "Code-switched Arabic–English, barge-in, fallbacks" },
       { name: "Structured extraction", evidence: "brandorbit", note: "Deterministic baseline vs LLM, labelled set" },
+      { name: "Visual similarity & multimodal search", evidence: "motif", note: "Gemini atmosphere + Oriane visualSimilarity with grounded enrichment" },
     ],
   },
   {
@@ -30,6 +31,7 @@ export const skillGroups: SkillGroup[] = [
       { name: "SQLite / Postgres", evidence: "tell", note: "Migrations, stable keys, Drizzle" },
       { name: "Vector stores & reranking", evidence: "support-agent-rag-eval", note: "Chroma, bge-small, cross-encoders" },
       { name: "API design", evidence: "reelcall", note: "OpenAPI spec → generated clients and Zod types" },
+      { name: "Real-time Canvas & WebSockets", evidence: "orbis", note: "Zero-framework candlestick engine, binary-bound culling, REST repair" },
     ],
   },
   {

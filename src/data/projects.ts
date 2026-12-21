@@ -1,7 +1,7 @@
 /**
  * Project content. Every case study below was written against the actual
  * repositories (github.com/pasta55999) — READMEs, source trees and commit
- * history — on 2026-10-18. Keep claims verifiable; prefer "not yet" over hype.
+ * history. Keep claims verifiable; prefer "not yet" over hype.
  *
  * To add a project: append an entry, pick an `accent` and a `visual`, and it
  * will appear in the showcase, the Inside My Thinking explorer and get its own
@@ -10,7 +10,7 @@
 
 export type Accent = "violet" | "indigo" | "emerald" | "amber";
 export type Status = "idea" | "concept" | "prototype" | "working-demo" | "deployed";
-export type Visual = "guidr" | "trace" | "reelcall" | "wish" | "tell" | "brandorbit" | "rag";
+export type Visual = "guidr" | "orbis" | "motif" | "trace" | "reelcall" | "wish" | "tell" | "brandorbit" | "rag";
 
 export type Decision = { title: string; body: string };
 export type CodeExcerpt = { title: string; lang: string; code: string; note?: string };
@@ -182,9 +182,191 @@ export const reportAction = mutation({
   },
 
   {
-    slug: "trace",
+    slug: "orbis",
     featured: true,
     number: "02",
+    name: "Orbis",
+    tagline: "A complete view of the market — a framework-independent financial charting library built from scratch.",
+    category: ["Financial Charting", "Real-Time Systems", "Market Analytics"],
+    accent: "emerald",
+    visual: "orbis",
+    status: "deployed",
+    statusNote:
+      "Live static demo deployed on GitHub Pages running an accelerated, labelled synthetic BTC/USD replay (1m, 5m, 15m). Private live Twelve Data history and WebSocket streaming work through the local loopback relay when TWELVE_DATA_API_KEY is supplied.",
+    year: "2026",
+    team: "Solo",
+    summary:
+      "Zero-framework HTML5 Canvas candlestick charting engine with a provenance strip, explicit missing-interval bands, a held viewport when you pan back, a session-observed Data Integrity Inspector, and copyable JSON candle receipts.",
+    stack: ["TypeScript", "HTML5 Canvas", "Vite", "Node.js 24", "WebSockets (ws)", "node:test", "Chrome CDP"],
+    links: {
+      repo: "https://github.com/pasta55999/Orbis",
+      demo: "https://pasta55999.github.io/Orbis/",
+      docs: "https://github.com/pasta55999/Orbis/blob/main/tests/orbis-validation.md",
+    },
+    caseStudy: {
+      problem: [
+        "Most charting demos hide what happens when real market feeds misbehave: WebSocket disconnects, out-of-order ticks, provisional candles that later get corrected by REST history, and missing time-series intervals silently stitched together.",
+        "Pulling in a heavy framework-coupled charting package makes it hard to inspect or control how each price bar moves from live quotes to an official closed candle.",
+      ],
+      insight: [
+        "Provenance is part of the data, not a debug log. Every bar in Orbis carries whether it came from provider REST history, live quotes or both, whether it is still provisional, and whether a later historical refresh reconciled its OHLC values. Missing intervals stay visible as amber gap bands instead of being interpolated away.",
+        "Separating pure data and viewport math from Canvas rendering and network lifecycle keeps the core framework-independent and testable without a browser or API keys.",
+      ],
+      solution: [
+        "A dual-canvas charting engine (data + interactive overlay) showing BTC/USD across 1m, 5m and 15m intervals, paired with a market summary strip (movement, sparkline, feed activity and data health) and a Data Integrity Inspector that tracks each candle's observed lifecycle stages in the current session.",
+        "Panning back or pinning a candle holds the viewport while counting incoming bars, with a one-click Return to live. Disconnections retry with backoff (500 ms up to 15 s) and request up to 32 overlapping REST candles per loaded timeframe, reconciling provisional bars while leaving omitted slots as gaps.",
+        "Pinning a synthetic candle enables Copy Candle Receipt — a versioned JSON export recording the inspected candle, UTC viewport bounds and provenance.",
+      ],
+      contribution: [
+        "Built the entire library and demo from scratch: CandleStore validation, bucketing and reconciliation, binary-search viewport math, dual-canvas renderer, WebSocket/REST feed engine and Node loopback relay.",
+        "Added the session-observed Data Integrity Inspector, market movement and data-health dashboard, versioned Candle Receipt export, 30 node:test unit tests and a zero-dependency Chrome CDP validation harness.",
+      ],
+      implementation: [
+        "Strict module boundaries: `candles.ts` validates history, aggregates ticks and records provenance with zero browser or network imports; `viewport.ts` has no imports at all and uses binary bounds for visible-slice culling; `render.ts` paints only the visible slice, gap marks and provenance strip; `chart.ts` owns interaction, sizing, rAF scheduling and teardown.",
+        "A Node loopback relay (`server/relay.ts`) translates Twelve Data REST/WebSocket messages — or a keyless synthetic replay — into shared contracts, shares in-flight history requests and caps real REST calls at four per rolling minute across clients so keys never reach the browser.",
+        "Built-in smoke scenarios (`?smoke=repair`, `?smoke=confirm`, `?smoke=cycles`) deterministically exercise disconnect repair, rollover confirmation and 20× mount/destroy cleanup cycles without credentials.",
+      ],
+      flow: ["Twelve Data / synthetic relay", "CandleStore (validate + bucket)", "Binary-bound viewport slice", "Dual-canvas render + provenance strip", "Disconnect → bounded REST repair", "Lifecycle inspector + JSON receipt"],
+      decisions: [
+        {
+          title: "Framework-independent core, strict module boundaries",
+          body: "Zero UI framework and a single runtime dependency (`ws` for the relay). Keeping `candles.ts` and `viewport.ts` pure makes reconciliation and zoom math fast to test with `node:test`.",
+        },
+        {
+          title: "Honest gaps and provisional states",
+          body: "Quote-built bars stay visibly provisional until an official closed historical row confirms or reconciles them; omitted buckets remain amber gaps rather than being bridged.",
+        },
+        {
+          title: "Viewport culling via binary bounds",
+          body: "Instrumented Canvas body draws match only the visible slice (64 bars at default zoom, 556 at max zoom out), staying independent of whether 1,000 or 10,000 bars are retained.",
+        },
+        {
+          title: "Zero-dependency browser validation harness",
+          body: "Benchmarks and 60-cycle teardown checks run over Chrome CDP using the repo's own TypeScript compiler — measuring real Canvas callback times, listener counts and post-GC heap.",
+        },
+      ],
+      results: [
+        "30/30 `node:test` unit tests pass offline covering history validation, quote bucketing, REST reconciliation, viewport math, lifecycle recording, receipts and relay recovery.",
+        "Chrome CDP benchmark (1200×420 canvas): median chart frame callback 0.5–0.6 ms at default zoom (64 bodies) and 1.5 ms at max zoom out (556 bodies) across 1,000, 5,000 and 10,000 retained candles; tick batch mean 0.0008 ms/tick.",
+        "60 consecutive chart/feed create-and-destroy cycles returned tracked rAF handles, observers, sockets, canvases and window/canvas listeners cleanly to zero (0 → 1 → 0).",
+      ],
+      challenges: [
+        "Reconciling reordered, duplicate and late-arriving ticks without letting a late quote overwrite an already-closed provider OHLC bar.",
+        "Live quote-built candles can stay provisional for a minute or more after close until Twelve Data publishes the official historical row — handled with rate-limited rollover confirmation and documented honestly as a known limitation.",
+        "Guarding data licensing: Twelve Data candles are intentionally blocked from JSON receipt export because provider display and export permissions have not been verified.",
+      ],
+      next: [
+        "Verify provider display and export permissions for live multi-instrument feeds.",
+        "Add volume histogram and technical indicator overlays behind the same pure-data boundary.",
+        "Publish the core chart and CandleStore modules as a standalone npm package.",
+      ],
+      code: {
+        title: "Explicit candle lifecycle stages",
+        lang: "ts",
+        note: "From src/lifecycle.ts — every bar's provenance is derived directly from its state flags.",
+        code: `export function lifecycleStage(bar: Candle) {
+  if (bar.provisional) {
+    if (bar.origin === "provider") return "Open REST candle";
+    return bar.origin === "quote" ? "Provisional quotes" : "Provisional REST + quotes";
+  }
+  return bar.reconciled ? "Reconciled" : "Official";
+}`,
+      },
+    },
+    thinking: {
+      problem: "Financial chart demos usually gloss over real feed failures — disconnects, provisional bars that change after close, and missing intervals silently smoothed over.",
+      insight: "Make data provenance first-class. Every bar tracks its origin, provisional status and reconciliation history, and gaps stay visible as gaps. Keep the store and viewport pure so they can be verified without a browser.",
+      design: "Zero-framework TypeScript: pure CandleStore and binary-bound viewport, dual-canvas renderer, loopback relay holding provider keys, session-observed lifecycle inspector and JSON candle receipts.",
+      prototype: "Live GitHub Pages demo in synthetic replay mode (1m/5m/15m BTC/USD) plus private Twelve Data relay mode. 30 unit tests and a CDP validation harness measuring 0.5–0.6 ms median frame callbacks up to 10,000 retained bars.",
+      next: "Confirm live provider display permissions, add optional overlays behind the same module boundary, and package the core engine for standalone reuse.",
+    },
+  },
+
+  {
+    slug: "motif",
+    featured: true,
+    number: "03",
+    name: "Motif",
+    tagline: "Turn a camera photo or screenshot into real creator-video recommendations for places with a similar visual mood.",
+    category: ["Multimodal AI", "Visual Search", "Voice Interfaces"],
+    accent: "amber",
+    visual: "motif",
+    status: "working-demo",
+    statusNote:
+      "Installable mobile-styled web app (PWA) with Convex backend, plus a static interactive phone presentation site in `presentation-motif/`. Requires Oriane and Gemini API keys in Convex env vars for live visual search; ElevenLabs voice is optional with browser-speech fallback.",
+    year: "2026",
+    team: "Solo",
+    summary:
+      "Snap a photo or share a screenshot of a vibe you like. Motif reads the visual atmosphere with Gemini, searches real Instagram, TikTok and YouTube creator videos through Oriane's visual-similarity API, ranks places by your evolving taste profile, and lets groups blend saved links into a day-by-day trip itinerary.",
+    stack: ["React 19", "TypeScript", "Vite", "Convex", "Gemini Vision", "Oriane Visual Search", "Leaflet", "ElevenLabs", "PWA"],
+    links: {
+      repo: "https://github.com/pasta55999/Motif",
+    },
+    caseStudy: {
+      problem: [
+        "Finding places that match a visual mood — warm amber lighting, quiet seaside terrace, minimalist café — is awkward in text search. You usually have a photo or screenshot of the atmosphere you want, not the keywords to describe it.",
+        "Planning a trip with friends has a related problem: everyone drops Instagram, TikTok and YouTube links into a group chat and nobody turns them into a coherent itinerary.",
+      ],
+      insight: [
+        "Let the image be the query, and ground every recommendation in real creator footage rather than invented venue descriptions. If a creator didn't state a price or a specific venue name, the enrichment layer should refuse to fabricate it.",
+        "Shipping as a mobile-styled PWA instead of a native build avoids app-store friction while still supporting Android share-sheet image capture and home-screen installation.",
+      ],
+      solution: [
+        "Capture or share an image → Gemini extracts visual atmosphere (mood headline, lighting, setting, colour palette, mood tags) → Oriane ingests the image via `/rest/assets` and searches `/rest/contents/search` with `visualSimilarity`, narrowing by country before falling back to city-caption matches and global visual similarity.",
+        "Gemini performs grounded enrichment on returned creator metadata (verifying venue names, location specificity and stated AED prices), while Convex ranks discoveries against the viewer's device-scoped taste profile (mood and lighting weights, budget, distance, adventurousness) and caches Oriane searches for six hours.",
+        "Beyond visual capture: a personalised Home feed with a Leaflet map, an optional ElevenLabs voice assistant (falling back to browser Web Speech), direct saving from Instagram/TikTok/YouTube links, and Blend — a shared room where friends add links or trip parameters to generate video suggestions and a day-by-day itinerary.",
+      ],
+      contribution: [
+        "Designed and built the full-stack PWA: React 19 mobile UI, Convex schema and server actions, Oriane visual-similarity pipeline with 6-hour caching, grounded Gemini enrichment, taste-profile ranking, Leaflet map, Blend collaborative planner, voice assistant integration and the interactive presentation site.",
+      ],
+      implementation: [
+        "Convex schema defines 11 tables across `profiles`, `captures`, `discoveries`, `savedInspirations`, `geocodes`, `blends`/`blendMembers`/`blendItems`/`blendAnalyses`, plus `orianeCache` and `orianeContentCache` so repeated lookups stay fast and API keys stay strictly server-side.",
+        "`discoveryPipeline.ts` enforces grounding checks (`isVenueNameGrounded`, `isPriceGrounded`, `isSpecificLocationName`, `isCreatorIdentity`) before saving a discovery, computes haversine distances and ~30 km/h drive-time estimates, and sanitises provider errors so credentials are never leaked.",
+        "Feedback on each discovery (`saved`, `went`, or `rejected` along `closer_cheaper`, `more_adventurous` or `not_interested` axes) updates mood and lighting weights in `convex/taste.ts` for future ranking.",
+      ],
+      flow: ["Photo / screenshot / share sheet", "Gemini atmosphere analysis", "Oriane visualSimilarity search (6h cache)", "Grounded metadata enrichment", "Taste-profile ranking + map", "Save or Blend into day-by-day itinerary"],
+      decisions: [
+        {
+          title: "Grounded enrichment over free-form recommendations",
+          body: "Venue names and prices are checked against the creator's caption, transcript and on-screen text; prices are shown only when a creator actually states them.",
+        },
+        {
+          title: "Tiered geographic fallback in visual search",
+          body: "Searching country-scoped first, then city-caption matches, then global visual similarity keeps results locally relevant without dead-ending on sparse cities.",
+        },
+        {
+          title: "Installable mobile-styled PWA",
+          body: "Delivered a native-feeling mobile UI with service worker, manifest and Android share-target support without needing native store accounts or build tokens.",
+        },
+        {
+          title: "Voice with graceful fallback",
+          body: "ElevenLabs conversational voice is feature-flagged (`VITE_ENABLE_VOICE=1`) and automatically falls back to browser speech APIs when unavailable.",
+        },
+      ],
+      challenges: [
+        "Platform constraints on the web: iOS Safari does not support the PWA share target and background geofence alerts aren't available in browsers — both are documented upfront.",
+        "Social embeds: some Instagram and TikTok iframes refuse embedding, requiring thumbnail and outbound platform-link fallbacks.",
+        "Separating creator handles from venue names during enrichment so a creator's username is never mislabelled as a place.",
+      ],
+      next: [
+        "Deploy the Convex backend to Convex Cloud and publish the `/Motif/` GitHub Pages bundle.",
+        "Replace straight-line (~30 km/h) drive-time estimates with a routing API.",
+        "Add automated unit tests for the grounding validators and taste-weight updates.",
+      ],
+    },
+    thinking: {
+      problem: "When you want a place that matches a visual vibe, text keywords fail — and group trip links dumped into chats rarely become a real plan.",
+      insight: "Use the image itself as the query via visual-similarity search over real creator videos, enforce strict grounding on venues and prices, and learn the user's mood and lighting preferences from lightweight feedback.",
+      design: "Mobile-styled React 19 PWA over a Convex backend: Gemini atmosphere extraction and grounded enrichment, Oriane visualSimilarity with 6-hour caching, device taste profiles, Leaflet map, Blend itineraries and voice fallback.",
+      prototype: "Working local PWA with capture, personalised Home, map, saved places, link import, Blend trip planner, ElevenLabs/browser voice assistant, and an interactive phone presentation site.",
+      next: "Production Convex Cloud and GitHub Pages deploy, real routing ETAs instead of straight-line estimates, and tests on the grounding validators.",
+    },
+  },
+
+  {
+    slug: "trace",
+    featured: true,
+    number: "04",
     name: "Trace",
     tagline: "Climate financial-risk intelligence for UAE lenders, with agents that are allowed to learn — inside a fence.",
     category: ["Climate Intelligence", "AI Agents", "Risk Analysis"],
@@ -262,7 +444,7 @@ export const reportAction = mutation({
   {
     slug: "reelcall",
     featured: true,
-    number: "03",
+    number: "05",
     name: "Reelcall",
     tagline: "You saved it. We remember it. A memory layer for the reels you'll never find again.",
     category: ["Multimodal AI", "Search", "Creator Economy"],
@@ -339,7 +521,7 @@ export const reportAction = mutation({
   {
     slug: "wish",
     featured: true,
-    number: "04",
+    number: "06",
     name: "Wish",
     tagline: "Turn any page into the tool you need right now — without letting the model touch the page.",
     category: ["Contextual AI", "Browser Intelligence", "Information Retrieval"],
@@ -427,7 +609,7 @@ export const reportAction = mutation({
   {
     slug: "tell",
     featured: false,
-    number: "05",
+    number: "07",
     name: "Tell",
     tagline: "Every business has a tell. Acquisition diligence for e-commerce — offline, evidence-linked, rule-based.",
     category: ["Decision Support", "Data Reconciliation", "Analytics"],
@@ -491,7 +673,7 @@ export const reportAction = mutation({
   {
     slug: "brandorbit",
     featured: false,
-    number: "06",
+    number: "08",
     name: "BrandOrbit",
     tagline: "See how AI sees your brand.",
     category: ["LLM Monitoring", "Brand Intelligence", "Evaluation"],
@@ -540,7 +722,7 @@ export const reportAction = mutation({
   {
     slug: "support-agent-rag-eval",
     featured: false,
-    number: "07",
+    number: "09",
     name: "Support Agent + Eval Loop",
     tagline: "A RAG support agent that knows when to hand off — and an evaluation loop that can't be gamed.",
     category: ["RAG", "Evaluation", "Local LLMs"],
